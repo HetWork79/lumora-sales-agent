@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat with Lumora Connect</title>
+<style>
+  :root {
+    --brand: #5b3df5; --brand-dark: #3f24d6; --brand-soft: #efebff;
+    --ink: #14112b; --muted: #6b6785; --line: #e7e4f2; --bg: #f7f6fc; --good: #0e9f6e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color: var(--ink); background: #fff; }
+  .chat { display: flex; flex-direction: column; height: 100%; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: linear-gradient(135deg, var(--brand), #8a5cff); color: #fff; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; font-weight: 700; font-size: 17px; position: relative; flex: none; }
+  .avatar::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 10px; border-radius: 50%; background: #3ee08f; border: 2px solid var(--brand); }
+  header .who { flex: 1; min-width: 0; }
+  header .name { font-weight: 650; font-size: 15px; }
+  header .sub { font-size: 12.5px; opacity: .85; }
+  header button { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; opacity: .85; padding: 4px 6px; }
+  .log { flex: 1; overflow-y: auto; padding: 16px 14px 8px; background: var(--bg); scroll-behavior: smooth; }
+  .row { display: flex; margin: 6px 0; animation: pop .22s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .row.customer { justify-content: flex-end; }
+  .bubble { max-width: 82%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  .bot .bubble, .agent .bubble { background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .agent .bubble { border-color: #cfe9dc; background: #f3fbf7; }
+  .customer .bubble { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+  .label { font-size: 11.5px; color: var(--muted); margin: 10px 4px 2px; }
+  .system { text-align: center; font-size: 12.5px; color: var(--muted); margin: 12px 18px; }
+  .system span { background: #fff; border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; display: inline-block; }
+  .cards { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; margin: 2px -14px 0; padding-left: 14px; scroll-snap-type: x mandatory; }
+  .card { flex: 0 0 248px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; position: relative; box-shadow: 0 1px 2px rgba(20,17,43,.04); }
+  .card.rec { border: 2px solid var(--brand); }
+  .badge { position: absolute; top: -10px; left: 14px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 650; padding: 3px 9px; border-radius: 999px; letter-spacing: .02em; }
+  .card h4 { margin: 4px 0 2px; font-size: 15.5px; }
+  .card .tag { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .price { font-size: 28px; font-weight: 750; letter-spacing: -.02em; }
+  .price small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .was { font-size: 12.5px; color: var(--muted); text-decoration: line-through; margin-left: 6px; }
+  .includes { margin: 8px 0; padding: 0; list-style: none; font-size: 12.5px; color: #3b3755; }
+  .includes li { padding: 2px 0 2px 16px; position: relative; }
+  .includes li::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-weight: 700; }
+  .years { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 8px; }
+  .years div { background: var(--brand-soft); border-radius: 10px; padding: 7px 9px; }
+  .years b { display: block; font-size: 15px; }
+  .years span { font-size: 11.5px; color: var(--muted); }
+  .chip-save { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--good); background: #e6f7f0; padding: 3px 8px; border-radius: 999px; margin: 2px 4px 2px 0; }
+  .offer { font-size: 12px; color: #7a4b00; background: #fff4e0; border-radius: 8px; padding: 5px 8px; margin-top: 4px; }
+  .card button { width: 100%; margin-top: 10px; background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 9px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .card:not(.rec) button { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; justify-content: flex-end; }
+  .quick button { background: #fff; border: 1.5px solid var(--brand); color: var(--brand); border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 550; cursor: pointer; transition: all .15s; }
+  .quick button:hover { background: var(--brand); color: #fff; }
+  .typing { display: inline-flex; gap: 4px; padding: 13px 14px; }
+  .typing i { width: 7px; height: 7px; background: #b7b2cf; border-radius: 50%; animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  form { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+  input { flex: 1; border: 1.5px solid var(--line); border-radius: 999px; padding: 11px 15px; font-size: 15px; outline: none; font-family: inherit; }
+  input:focus { border-color: var(--brand); }
+  form button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 18px; cursor: pointer; flex: none; }
+  .foot { text-align: center; font-size: 11px; color: var(--muted); padding: 0 0 8px; background: #fff; }
+  .demo-flag { background: #fff4e0; color: #7a4b00; font-size: 11.5px; text-align: center; padding: 4px; }
+</style>
+</head>
+<body>
+<div class="chat">
+  <header>
+    <div class="avatar" id="avatar">M</div>
+    <div class="who">
+      <div class="name" id="who-name">Max · Lumora Connect</div>
+      <div class="sub" id="who-sub">AI sales assistant · replies instantly</div>
+    </div>
+    <button id="restart" title="Start a new chat">↻</button>
+    <button id="close" title="Close" hidden>×</button>
+  </header>
+  <div class="demo-flag" id="demo-flag" hidden>Demo mode: scripted replies (no AI key set)</div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <form id="form" autocomplete="off">
+    <input id="input" placeholder="Type a message… (say “agent” for a person)" aria-label="Message">
+    <button type="submit" aria-label="Send">➤</button>
+  </form>
+  <div class="foot">Lumora Connect · Type “agent” anytime to reach a person</div>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const channel = params.get("channel") === "mobile" ? "mobile" : "web";
+const storeKey = "lumora-chat-" + channel;
+const log = document.getElementById("log");
+const input = document.getElementById("input");
+let convId = localStorage.getItem(storeKey);
+let stream, typingEl, agentName = null;
+
+if (params.get("embedded") === "1") {
+  const close = document.getElementById("close");
+  close.hidden = false;
+  close.onclick = () => parent.postMessage({ lumora: "close" }, "*");
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => "$" + (Math.round(n) === n ? n.toLocaleString() : n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+async function api(url, body) {
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function start(fresh) {
+  log.innerHTML = "";
+  if (stream) stream.close();
+  let data;
+  if (convId && !fresh) { try { data = await api("/api/conversations/" + convId); } catch { convId = null; } }
+  if (!convId || fresh) { data = await api("/api/conversations", { channel }); convId = data.id; localStorage.setItem(storeKey, convId); }
+  setHeader(data.status, data.agentName);
+  data.transcript.forEach((m, i) => render(m, i === data.transcript.length - 1));
+  stream = new EventSource(`/api/conversations/${convId}/stream`);
+  stream.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.from !== "customer") { hideTyping(); render(m, true); } });
+  stream.addEventListener("typing", (e) => showTyping(JSON.parse(e.data).who));
+  stream.addEventListener("status", (e) => { const s = JSON.parse(e.data); setHeader(s.status, s.agentName); });
+}
+
+function setHeader(status, name) {
+  agentName = name;
+  const live = status === "agent";
+  document.getElementById("avatar").textContent = live ? (name || "S")[0] : "M";
+  document.getElementById("who-name").textContent = live ? `${name} · Lumora sales team` : "Max · Lumora Connect";
+  document.getElementById("who-sub").textContent = live ? "Live with you now" : status === "waiting" ? "Connecting you to a teammate…" : "AI sales assistant · replies instantly";
+}
+
+function clearQuick() { log.querySelectorAll(".quick").forEach((q) => q.remove()); }
+
+function render(m, isLast) {
+  if (m.from === "system") {
+    log.insertAdjacentHTML("beforeend", `<div class="system"><span>${esc(m.text)}</span></div>`);
+  } else {
+    const prev = log.lastElementChild;
+    const sameSender = prev && prev.dataset.from === m.from;
+    if (!sameSender && m.from !== "customer") {
+      log.insertAdjacentHTML("beforeend", `<div class="label" data-from="${m.from}-label">${m.from === "agent" ? esc(m.agentName || agentName || "Sales team") + " · Lumora" : "Max"}</div>`);
+    }
+    if (m.text) log.insertAdjacentHTML("beforeend", `<div class="row ${m.from}" data-from="${m.from}"><div class="bubble">${md(m.text)}</div></div>`);
+    if (m.cards?.length) log.insertAdjacentHTML("beforeend", `<div class="cards" data-from="${m.from}">${m.cards.map(cardHtml).join("")}</div>`);
+  }
+  clearQuick();
+  if (isLast && m.buttons?.length) {
+    const q = document.createElement("div");
+    q.className = "quick";
+    m.buttons.forEach((b) => { const btn = document.createElement("button"); btn.textContent = b; btn.onclick = () => send(b); q.appendChild(btn); });
+    log.appendChild(q);
+  }
+  log.querySelectorAll(".card button[data-pick]").forEach((b) => (b.onclick = () => send(`I'll take ${b.dataset.pick}`)));
+  log.scrollTop = log.scrollHeight;
+}
+
+function cardHtml(c) {
+  const saving = c.bundle_saving_per_month > 0 ? `<span class="chip-save">Bundle saves ${fmt(c.bundle_saving_per_month)}/mo</span>` : "";
+  const vs = c.vs_current_bill && c.vs_current_bill.year1_saving > 0 ? `<span class="chip-save">Saves ${fmt(c.vs_current_bill.year1_saving)} in year 1 vs today</span>` : "";
+  const was = c.monthly_if_bought_separately > c.monthly_price ? `<span class="was">${fmt(c.monthly_if_bought_separately)}</span>` : "";
+  const offers = (c.offers_applied || []).map((o) => `<div class="offer">🎁 ${esc(o)}</div>`).join("");
+  return `<div class="card ${c.recommended ? "rec" : ""}">
+    ${c.recommended ? '<div class="badge">Max’s pick for you</div>' : ""}
+    <h4>${esc(c.label)}</h4>
+    <div class="tag">${esc(c.tagline || "")}</div>
+    <div class="price">${fmt(c.monthly_price)}<small>/mo</small>${was}</div>
+    <ul class="includes">${(c.lines || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+    <div>${saving}${vs}</div>
+    <div class="years">
+      <div><span>Year 1 total</span><b>${fmt(c.year1_total)}</b><span>${fmt(c.year1_effective_monthly)}/mo avg</span></div>
+      <div><span>Year 2 total</span><b>${fmt(c.year2_total)}</b><span>${fmt(c.year2_monthly)}/mo</span></div>
+    </div>
+    ${offers}
+    <button data-pick="${esc(c.label)}">Choose ${esc(c.label)}</button>
+  </div>`;
+}
+
+function showTyping(who) {
+  hideTyping();
+  typingEl = document.createElement("div");
+  typingEl.className = "row " + (who === "agent" ? "agent" : "bot");
+  typingEl.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  log.appendChild(typingEl);
+  log.scrollTop = log.scrollHeight;
+  clearTimeout(showTyping.t);
+  showTyping.t = setTimeout(hideTyping, who === "agent" ? 4000 : 60000);
+}
+function hideTyping() { typingEl?.remove(); typingEl = null; }
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  clearQuick();
+  render({ from: "customer", text });
+  input.value = "";
+  try { await api(`/api/conversations/${convId}/messages`, { text }); }
+  catch { render({ from: "system", text: "Message not sent. Check your connection and try again." }); }
+}
+
+document.getElementById("form").onsubmit = (e) => { e.preventDefault(); send(input.value); };
+document.getElementById("restart").onclick = () => start(true);
+api("/api/config").then((c) => { document.getElementById("demo-flag").hidden = !c.demoMode; });
+start(false);
+</script>
+</body>
+</html>

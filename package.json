@@ -1,0 +1,21 @@
+{
+  "name": "lumora-sales-agent",
+  "version": "0.1.0",
+  "description": "AI sales agent demo for a fictional telecom brand: Claude-powered chat widget, guided buttons, plan math and human handoff",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "DEMO_MODE=1 node src/server.js",
+    "test": "node --test"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "express": "^5.3.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

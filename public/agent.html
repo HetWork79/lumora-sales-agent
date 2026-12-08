@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumora Sales Console</title>
+<style>
+  :root { --brand: #5b3df5; --brand-soft: #efebff; --ink: #14112b; --muted: #6b6785; --line: #e7e4f2; --bg: #f6f5fb; --good: #0e9f6e; --warn: #c27803; --hot: #e02424; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; }
+  .app { display: grid; grid-template-columns: 300px 1fr 360px; grid-template-rows: 54px 1fr; height: 100%; }
+  .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: #14112b; color: #fff; }
+  .top .logo { font-weight: 800; letter-spacing: -.02em; font-size: 17px; }
+  .top .logo span { color: #a996ff; }
+  .top .me { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: .9; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ee08f; display: inline-block; }
+  .pane { overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .queue { background: #fff; border-right: 1px solid var(--line); }
+  .tabs { display: flex; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tabs button { border: 0; background: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12.5px; color: var(--muted); font-weight: 550; }
+  .tabs button.on { background: var(--brand-soft); color: var(--brand); }
+  .tabs .n { background: var(--hot); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .list { overflow-y: auto; flex: 1; }
+  .item { padding: 12px 14px; border-bottom: 1px solid #f1eff8; cursor: pointer; position: relative; }
+  .item:hover { background: #faf9fe; }
+  .item.on { background: var(--brand-soft); }
+  .item.new { animation: flash 1.2s ease-out 2; }
+  @keyframes flash { 50% { background: #fff1d6; } }
+  .item .l1 { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .item .prev { color: var(--muted); font-size: 12.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .time { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+  .pill { font-size: 10.5px; font-weight: 650; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+  .pill.waiting { background: #fde8e8; color: var(--hot); }
+  .pill.agent { background: #def7ec; color: var(--good); }
+  .pill.bot { background: #edeafc; color: var(--brand); }
+  .pill.closed { background: #eee; color: #777; }
+  .temp { font-size: 11px; font-weight: 650; }
+  .temp.hot { color: var(--hot); } .temp.warm { color: var(--warn); } .temp.cold { color: #3f83f8; }
+  .unread { width: 9px; height: 9px; background: var(--hot); border-radius: 50%; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 20px; line-height: 1.6; }
+  .convo { background: var(--bg); }
+  .chead { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--line); min-height: 60px; }
+  .chead h2 { margin: 0; font-size: 16px; }
+  .chead .meta { color: var(--muted); font-size: 12.5px; }
+  .chead .acts { margin-left: auto; display: flex; gap: 8px; }
+  .btn { border: 0; border-radius: 9px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 13px; background: var(--brand); color: #fff; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.big { padding: 10px 18px; font-size: 14px; box-shadow: 0 6px 18px rgba(91,61,245,.3); }
+  .msgs { flex: 1; overflow-y: auto; padding: 18px; }
+  .m { display: flex; margin: 8px 0; }
+  .m .b { max-width: 70%; padding: 9px 12px; border-radius: 14px; line-height: 1.45; white-space: pre-wrap; background: #fff; border: 1px solid var(--line); }
+  .m.customer .b { border-bottom-left-radius: 4px; }
+  .m.bot, .m.agent { justify-content: flex-end; }
+  .m.bot .b { background: #f1eefe; border-color: #e0d9fd; border-bottom-right-radius: 4px; }
+  .m.agent .b { background: var(--brand); color: #fff; border: 0; border-bottom-right-radius: 4px; }
+  .who { font-size: 11px; color: var(--muted); margin: 10px 4px 0; }
+  .who.r { text-align: right; }
+  .sys { text-align: center; color: var(--muted); font-size: 12px; margin: 12px 0; }
+  .mini-cards { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
+  .mini { background: #fff; border: 1px solid #e0d9fd; border-radius: 10px; padding: 6px 9px; font-size: 12px; }
+  .mini b { color: var(--brand); }
+  .btns-sent { text-align: right; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .composer { display: flex; gap: 8px; padding: 12px 18px; background: #fff; border-top: 1px solid var(--line); align-items: flex-end; }
+  .composer textarea { flex: 1; resize: none; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; min-height: 44px; max-height: 140px; outline: none; }
+  .composer textarea:focus { border-color: var(--brand); }
+  .joinbar { padding: 14px 18px; background: #fff8eb; border-top: 1px solid #f6e3bd; display: flex; align-items: center; gap: 12px; }
+  .joinbar p { margin: 0; flex: 1; color: #7a4b00; }
+  .side { background: #fff; border-left: 1px solid var(--line); overflow-y: auto; }
+  .sect { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .sect h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .oneline { font-size: 15px; font-weight: 600; line-height: 1.4; margin-bottom: 10px; }
+  .kv { display: grid; grid-template-columns: 100px 1fr; gap: 6px 10px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .kv ul { margin: 0; padding-left: 16px; }
+  .next { background: #e6f7f0; color: #03543f; border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 13px; }
+  .next b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+  .loading { color: var(--muted); font-style: italic; }
+  .ask-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .ask-chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .ask-chips button:hover { border-color: var(--brand); color: var(--brand); }
+  .ask { display: flex; gap: 6px; }
+  .ask input { flex: 1; border: 1.5px solid var(--line); border-radius: 9px; padding: 8px 10px; font: inherit; outline: none; }
+  .answers .q { font-weight: 600; margin-top: 12px; font-size: 13px; }
+  .answers .a { background: var(--brand-soft); border-radius: 10px; padding: 9px 11px; margin-top: 5px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+  .answers .use { font-size: 12px; color: var(--brand); cursor: pointer; margin-top: 4px; display: inline-block; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #14112b; color: #fff; padding: 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 9; cursor: pointer; animation: drop .3s ease-out; }
+  @keyframes drop { from { opacity: 0; transform: translateY(10px); } }
+  .demo-flag { background: #fff4e0; color: #7a4b00; font-size: 12px; padding: 4px 10px; border-radius: 8px; }
+  @media (max-width: 1100px) { .app { grid-template-columns: 250px 1fr 300px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="logo">Lumora<span>Connect</span> · Sales Console</div>
+    <span class="demo-flag" id="demo-flag" hidden>Demo mode</span>
+    <div class="me"><span class="dot"></span><span id="me">Sam · Online</span></div>
+  </div>
+
+  <div class="pane queue">
+    <div class="tabs" id="tabs">
+      <button data-f="waiting" class="on">Needs you<span class="n" id="n-waiting" hidden>0</span></button>
+      <button data-f="agent">My chats</button>
+      <button data-f="bot">Max is handling</button>
+      <button data-f="closed">Closed</button>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="pane convo" id="convo">
+    <div class="empty" style="margin:auto">Pick a conversation.<br>Handoffs from Max land in <b>Needs you</b> with a summary, so customers never repeat themselves.</div>
+  </div>
+
+  <div class="pane side" id="side"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : Math.floor(s / 3600) + "h"; };
+const api = async (url, body) => { const r = await fetch(url, body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}); if (!r.ok) throw new Error(r.status); return r.json(); };
+
+let items = new Map(), filter = "waiting", current = null, agentName = "Sam";
+const answers = new Map(); // conversation id -> [{q, a}]
+
+async function init() {
+  const cfg = await api("/api/config");
+  agentName = cfg.agentName; $("#me").textContent = `${agentName} · Online`; $("#demo-flag").hidden = !cfg.demoMode;
+  (await api("/api/agent/conversations")).forEach((c) => items.set(c.id, c));
+  renderList();
+  const es = new EventSource("/api/agent/stream");
+  es.addEventListener("conversation", (e) => {
+    const c = JSON.parse(e.data), before = items.get(c.id);
+    items.set(c.id, c);
+    if (c.status === "waiting" && before?.status !== "waiting") notifyHandoff(c);
+    renderList(c.status === "waiting" && before?.status !== "waiting" ? c.id : null);
+    if (current?.id === c.id) { current.status = c.status; renderHeader(); renderComposer(); }
+  });
+  es.addEventListener("message", (e) => {
+    const { conversationId, message } = JSON.parse(e.data);
+    if (current?.id === conversationId) { current.transcript.push(message); appendMsg(message); }
+  });
+  es.addEventListener("summary", (e) => {
+    const { conversationId, summary } = JSON.parse(e.data);
+    if (current?.id === conversationId) { current.summary = summary; renderSide(); }
+  });
+  setInterval(renderList, 30000);
+}
+
+function notifyHandoff(c) {
+  document.querySelectorAll(".toast").forEach((t) => t.remove());
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = `🔔 New handoff from Max${c.name ? ": " + c.name : ""}. Click to open.`;
+  t.onclick = () => { t.remove(); setFilter("waiting"); open(c.id); };
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 7000);
+}
+
+function setFilter(f) { filter = f; document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.f === f)); renderList(); }
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => setFilter(b.dataset.f)));
+
+function renderList(flashId) {
+  const all = [...items.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+  const waiting = all.filter((c) => c.status === "waiting").length;
+  $("#n-waiting").hidden = !waiting; $("#n-waiting").textContent = waiting;
+  const shown = all.filter((c) => c.status === filter);
+  const emptyText = { waiting: "No one is waiting. Max is handling chats and will hand off here with a summary.", agent: "You're not in any chats yet.", bot: "No live chats with Max right now. Open the website or app preview and start one.", closed: "No closed chats yet." }[filter];
+  $("#list").innerHTML = shown.length ? shown.map((c) => `
+    <div class="item ${current?.id === c.id ? "on" : ""} ${flashId === c.id ? "new" : ""}" data-id="${c.id}">
+      <div class="l1">${c.channel === "mobile" ? "📱" : "💻"} ${esc(c.name || "Visitor " + c.id.slice(0, 4))}
+        ${c.temperature ? `<span class="temp ${c.temperature}">● ${c.temperature}</span>` : ""}
+        <span class="time">${ago(c.updatedAt)}</span>${c.unread ? '<span class="unread"></span>' : ""}</div>
+      <div class="prev">${esc(c.preview)}</div>
+    </div>`).join("") : `<div class="empty">${emptyText}</div>`;
+  document.querySelectorAll(".item").forEach((el) => (el.onclick = () => open(el.dataset.id)));
+}
+
+async function open(id) {
+  current = await api("/api/agent/conversations/" + id);
+  const it = items.get(id); if (it) it.unread = 0;
+  $("#convo").innerHTML = `<div class="chead" id="chead"></div><div class="msgs" id="msgs"></div><div id="composer"></div>`;
+  renderHeader(); renderComposer(); renderList(); renderSide();
+  current.transcript.forEach(appendMsg);
+}
+
+function renderHeader() {
+  const c = current;
+  const label = { waiting: "Waiting for you", agent: "You're live", bot: "Max is handling", closed: "Closed" }[c.status];
+  $("#chead").innerHTML = `<div><h2>${esc(c.profile.name || "Visitor " + c.id.slice(0, 4))} <span class="pill ${c.status}">${label}</span></h2>
+    <div class="meta">${c.channel === "mobile" ? "📱 Mobile app" : "💻 Website"} · started ${ago(c.createdAt)} ago</div></div>
+    <div class="acts">${c.status === "bot" ? '<button class="btn ghost" id="takeover">Take over from Max</button>' : ""}
+    ${c.status === "agent" ? '<button class="btn ghost" id="end">End chat</button>' : ""}</div>`;
+  $("#takeover")?.addEventListener("click", join);
+  $("#end")?.addEventListener("click", async () => { await api(`/api/agent/conversations/${current.id}/close`, {}); });
+}
+
+function renderComposer() {
+  const box = $("#composer");
+  if (!box) return;
+  if (current.status === "waiting") {
+    box.innerHTML = `<div class="joinbar"><p><b>Customer is waiting.</b> Read the summary on the right, then join. They won't need to repeat anything.</p><button class="btn big" id="join">Join chat</button></div>`;
+    $("#join").onclick = join;
+  } else if (current.status === "agent") {
+    box.innerHTML = `<div class="composer"><textarea id="reply" rows="1" placeholder="Reply to the customer…"></textarea><button class="btn ghost" id="draft" title="Let Max draft a reply">✨ Draft</button><button class="btn" id="send">Send</button></div>`;
+    const ta = $("#reply");
+    ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendReply(); } else throttleTyping(); };
+    ta.oninput = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+    $("#send").onclick = sendReply;
+    $("#draft").onclick = async () => { ta.value = "Max is drafting…"; const r = await api(`/api/agent/conversations/${current.id}/ask`, { question: "Draft my next message to the customer, in my voice as the rep. Return only the message text." }).catch(() => ({ answer: "" })); ta.value = r.answer || ""; ta.focus(); };
+    ta.focus();
+  } else box.innerHTML = "";
+}
+
+let lastTyping = 0;
+function throttleTyping() { if (Date.now() - lastTyping > 2500) { lastTyping = Date.now(); fetch(`/api/agent/conversations/${current.id}/typing`, { method: "POST" }); } }
+
+async function join() { const id = current.id; await api(`/api/agent/conversations/${id}/join`, {}); setFilter("agent"); open(id); }
+
+async function sendReply() {
+  const ta = $("#reply"), text = ta.value.trim();
+  if (!text) return;
+  ta.value = ""; ta.style.height = "auto";
+  await api(`/api/agent/conversations/${current.id}/messages`, { text });
+}
+
+let lastFrom = null;
+function appendMsg(m) {
+  const box = $("#msgs"); if (!box) return;
+  if (box.childElementCount === 0) lastFrom = null;
+  let html = "";
+  if (m.from === "system") { html = `<div class="sys">${esc(m.text)}</div>`; lastFrom = null; }
+  else {
+    if (m.from !== lastFrom) html += `<div class="who ${m.from === "customer" ? "" : "r"}">${m.from === "customer" ? "Customer" : m.from === "bot" ? "Max (AI)" : "You"}</div>`;
+    if (m.text) html += `<div class="m ${m.from}"><div class="b">${md(m.text)}</div></div>`;
+    if (m.cards?.length) html += `<div class="mini-cards">${m.cards.map((c) => `<div class="mini">${esc(c.label)} <b>$${c.monthly_price}/mo</b> · Y1 $${c.year1_total} · Y2 $${c.year2_total}${c.offers_applied?.length ? " · 🎁" : ""}</div>`).join("")}</div>`;
+    if (m.buttons?.length) html += `<div class="btns-sent">Buttons shown: ${m.buttons.map(esc).join(" · ")}</div>`;
+    lastFrom = m.from;
+  }
+  box.insertAdjacentHTML("beforeend", html);
+  box.scrollTop = box.scrollHeight;
+}
+
+function list(arr) { return arr?.length ? `<ul>${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "—"; }
+
+function renderSide() {
+  const c = current, s = c.summary;
+  const p = c.profile;
+  const summaryHtml = s ? `
+    <div class="oneline">${esc(s.one_line)}</div>
+    <dl class="kv">
+      <dt>Temperature</dt><dd><span class="temp ${s.buying_temperature}">● ${esc(s.buying_temperature || "")}</span> ${esc(s.temperature_reason || "")}</dd>
+      <dt>Customer</dt><dd>${esc(s.customer_name)} · ${esc(s.customer_type)}</dd>
+      <dt>Contact</dt><dd>${esc(s.contact)}</dd>
+      <dt>ZIP</dt><dd>${esc(s.zip)}</dd>
+      <dt>Today</dt><dd>${esc(s.current_setup)}</dd>
+      <dt>Needs</dt><dd>${list(s.needs)}</dd>
+      <dt>Recommended</dt><dd>${esc(s.recommended_plan)}</dd>
+      <dt>Objections</dt><dd>${list(s.objections)}</dd>
+      <dt>Offers made</dt><dd>${list(s.offers_made)}</dd>
+      ${s.open_questions?.length ? `<dt>Still open</dt><dd>${list(s.open_questions)}</dd>` : ""}
+    </dl>
+    <div class="next"><b>Suggested next step</b>${esc(s.suggested_next_step)}</div>`
+    : c.status === "waiting" ? '<div class="loading">Max is writing the summary…</div>'
+    : '<div class="loading">No handoff yet. Max is still chatting; you can take over at any time and a summary will be written for you.</div>';
+  const qa = (answers.get(c.id) || []).map((x, i) => `<div class="q">${esc(x.q)}</div><div class="a">${esc(x.a)}</div>${c.status === "agent" ? `<span class="use" data-i="${i}">Use as reply ↵</span>` : ""}`).join("");
+  $("#side").innerHTML = `
+    <div class="sect"><h3>🤝 Handoff summary</h3>${summaryHtml}</div>
+    <div class="sect"><h3>👤 What Max saved</h3>
+      <dl class="kv">${Object.keys(p).length ? Object.entries(p).map(([k, v]) => `<dt>${esc(k.replace(/_/g, " "))}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd>`).join("") : "<dd>Nothing yet</dd>"}</dl>
+    </div>
+    <div class="sect"><h3>✨ Ask Max about this customer</h3>
+      <div class="ask-chips">
+        <button>Give me the 3-line version</button><button>Why haven't they bought?</button><button>Which offer should I try next?</button><button>Draft a follow-up text</button>
+      </div>
+      <form class="ask" id="askform"><input id="askq" placeholder="Ask anything about this chat…"><button class="btn">Ask</button></form>
+      <div class="answers" id="answers">${qa}</div>
+    </div>`;
+  document.querySelectorAll(".ask-chips button").forEach((b) => (b.onclick = () => ask(b.textContent)));
+  $("#askform").onsubmit = (e) => { e.preventDefault(); ask($("#askq").value); };
+  document.querySelectorAll(".use").forEach((u) => (u.onclick = () => { const r = $("#reply"); if (r) { r.value = answers.get(c.id)[u.dataset.i].a; r.focus(); } }));
+}
+
+async function ask(q) {
+  q = q.trim(); if (!q) return;
+  const id = current.id, arr = answers.get(id) || [];
+  arr.push({ q, a: "Thinking…" }); answers.set(id, arr); renderSide();
+  try { arr.at(-1).a = (await api(`/api/agent/conversations/${id}/ask`, { question: q })).answer; }
+  catch { arr.at(-1).a = "Max couldn't answer right now."; }
+  if (current?.id === id) renderSide();
+}
+
+init();
+</script>
+</body>
+</html>

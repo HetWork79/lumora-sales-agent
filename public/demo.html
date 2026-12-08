@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumora sales agent · live demo</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: #ece9f7; color: #14112b; }
+  .bar { height: 50px; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: #fff; border-bottom: 1px solid #e3dff2; font-size: 13.5px; }
+  .bar b { font-size: 15px; }
+  .bar a { color: #5b3df5; text-decoration: none; }
+  .steps { margin-left: auto; color: #6b6785; }
+  .wrap { display: grid; grid-template-columns: 430px 1fr; height: calc(100% - 50px); }
+  .left { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .left h3, .right h3 { margin: 10px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6b6785; }
+  .left iframe { width: 420px; flex: 1; border: 0; }
+  .right { display: flex; flex-direction: column; padding: 0 14px 14px 0; }
+  .right iframe { flex: 1; border: 0; border-radius: 14px; box-shadow: 0 10px 40px rgba(20,17,43,.15); background: #fff; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Lumora Connect · AI sales agent demo</b>
+  <a href="/" target="_blank">Website ↗</a><a href="/mobile.html" target="_blank">Mobile ↗</a><a href="/agent.html" target="_blank">Agent console ↗</a>
+  <span class="steps">Try it: tap buttons → ask to compare year 1 vs 2 → say it's too expensive → type <b>agent</b> → join on the right</span>
+</div>
+<div class="wrap">
+  <div class="left"><h3>Customer · mobile app</h3><iframe src="/mobile.html?bare=1" title="Customer view"></iframe></div>
+  <div class="right"><h3>Sales rep · console</h3><iframe src="/agent.html" title="Agent console"></iframe></div>
+</div>
+</body>
+</html>
