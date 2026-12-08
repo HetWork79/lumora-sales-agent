@@ -319,7 +319,7 @@ const REP = "Sam";
 let sample = null, S;
 
 function fresh() {
-  S = { status: "bot", transcript: [], turns: [], profile: {}, offers: [], lastQuote: null, summary: null, qa: [], busy: false };
+  S = { status: "bot", transcript: [], turns: [], profile: {}, excluded: [], offers: [], lastQuote: null, summary: null, qa: [], busy: false };
   add({ from: "bot", ...WELCOME });
   renderAll();
 }
@@ -331,6 +331,7 @@ ON TOPIC ONLY: Lumora internet, mobile, TV, bundles, prices, offers, install, sw
 FLOW: greet, qualify with at most 3-4 quick questions (people at home, streaming/gaming/work from home, mobile or TV interest, current provider and bill), then recommend PROACTIVELY with plan cards (best pick recommended:true plus usually one alternative or upsell) and two reasons tied to what they said. Upsell naturally (a mobile line, whole-home WiFi for big homes, TV for sports/movie fans). Handle objections, then use an offer if it helps close. Ask for the sale directly. When they say yes, get name and phone or email, then set handoff "ready_to_buy".
 MATH: never calculate. Quote numbers only from the PRICE SHEET; plan cards show exact year 1 vs year 2 totals automatically. Explain year 1 vs year 2 differences when an offer only lasts part of year 1.
 OFFERS: hold back; use to close. To use one, list it in apply_offers (max 2 per chat, never invent offers). Only mention an offer you list or that is already applied.
+RESPECT CHOICES: what the shopper asks for wins over upselling. If they say "internet only", "just internet", or ask to remove or drop something, every card from then on must match exactly (internet only = bundle null, items with one internet plan). You may mention an upsell once in text; once declined, never push it again. The STATE lists what they excluded.
 BUTTONS: almost always give 2-4 short replies (max 5 words) in the shopper's voice predicting their next step.
 HANDOFF: set handoff when ready to buy, they ask for a person, they're upset, or it's a bill/outage/account issue.
 
@@ -338,7 +339,7 @@ ${catalogText()}
 
 Reply with ONLY one JSON object:
 {"text": string, "buttons": string[], "cards": [{"label": string, "tagline": string, "bundle": bundle id or null, "items": [{"id": product id, "qty": number}], "offers": offer id[], "install": "self"|"pro", "recommended": boolean}], "apply_offers": offer id[], "save": {"name"?, "phone"?, "email"?, "zip"?, "household_size"?, "usage"?, "current_provider"?, "current_monthly_bill"?: number, "interests"?: string[], "notes"?}, "handoff": null|"ready_to_buy"|"asked_for_person"|"upset"|"account_issue"}
-cards may be [] when not recommending. Example: {"text":"Nice! How many people are at home?","buttons":["Just me","2 of us","4 or more"],"cards":[],"apply_offers":[],"save":{},"handoff":null}`;
+cards may be [] when not recommending. Internet-only card example: {"label":"Internet Plus","tagline":"600 Mbps, no extras","bundle":null,"items":[{"id":"internet_plus","qty":1}],"offers":[],"install":"self","recommended":true}. Example: {"text":"Nice! How many people are at home?","buttons":["Just me","2 of us","4 or more"],"cards":[],"apply_offers":[],"save":{},"handoff":null}`;
 
 function priceSheet() {
   const bill = S.profile.current_monthly_bill;
@@ -350,7 +351,7 @@ function priceSheet() {
 }
 
 async function botTurn(text) {
-  S.turns.push({ role: "user", content: `STATE\nSaved details: ${JSON.stringify(S.profile)}\nOffers applied: ${JSON.stringify(S.offers.map((o) => o.id))}\nPRICE SHEET\n${priceSheet()}\n\nSHOPPER SAYS: ${text}` });
+  S.turns.push({ role: "user", content: `STATE\nSaved details: ${JSON.stringify(S.profile)}\nOffers applied: ${JSON.stringify(S.offers.map((o) => o.id))}\nShopper excluded (never include in cards): ${JSON.stringify(S.excluded)}\nPRICE SHEET\n${priceSheet()}\n\nSHOPPER SAYS: ${text}` });
   S.busy = true; typing(true);
   try {
     if (!sample) throw { code: "unavailable" };
@@ -359,7 +360,10 @@ async function botTurn(text) {
     for (const id of r.apply_offers || []) applyOffer(S, String(id), "Max chose it");
     const applied = new Set(S.offers.map((o) => o.id));
     const cards = [];
-    for (const c of (r.cards || []).slice(0, 3)) {
+    for (const raw of (r.cards || []).slice(0, 3)) {
+      const c = respectExclusions(raw);
+      if (!(c.items?.length || c.bundle)) continue;
+      if (cards.some((x) => x.label === String(c.label))) continue;
       const q = priceOption({ ...c, offers: (c.offers || []).filter((o) => applied.has(o)) }, S.profile.current_monthly_bill);
       if (q.errors) continue;
       cards.push({ ...q, label: String(c.label || q.label), tagline: String(c.tagline || ""), recommended: !!c.recommended });
@@ -374,6 +378,26 @@ async function botTurn(text) {
     S.turns.pop();
     add({ from: "bot", text: errorCopy(e), buttons: ["Talk to a person"] });
   } finally { S.busy = false; }
+}
+
+// Deterministic guard: if the shopper says "internet only" or "remove the mobile line",
+// cards can never include those services, whatever the model suggests.
+function noteExclusions(text) {
+  const t = text.toLowerCase(), ex = new Set(S.excluded);
+  const only = /\b(internet|wifi)\s+only\b|\bonly\s+(want\s+)?(the\s+)?internet\b|\bjust\s+(the\s+)?internet\b/.test(t);
+  if (only || /\b(no|remove|drop|without|don'?t\s+(want|need))\b[^.]*\b(mobile|phone|lines?|cell)\b/.test(t)) ex.add("mobile");
+  if (only || /\b(no|remove|drop|without|don'?t\s+(want|need))\b[^.]*\b(tv|television|channels|cable)\b/.test(t)) ex.add("tv");
+  if (/\b(add|want|include)\b[^.]*\b(mobile|phone|lines?)\b/.test(t) && !/\b(no|don'?t|without)\b/.test(t)) ex.delete("mobile");
+  if (/\b(add|want|include)\b[^.]*\b(tv|channels)\b/.test(t) && !/\b(no|don'?t|without)\b/.test(t)) ex.delete("tv");
+  S.excluded = [...ex];
+}
+
+function respectExclusions(c) {
+  if (!S.excluded.length) return c;
+  const all = [...(c.bundle && BUNDLES[c.bundle] ? BUNDLES[c.bundle].items.map(([id, qty]) => ({ id, qty })) : []), ...(c.items || [])];
+  const kept = all.filter((it) => PRODUCTS[it.id] && !S.excluded.includes(PRODUCTS[it.id].category));
+  if (kept.length === all.length) return c;
+  return { ...c, bundle: null, items: kept, label: kept.map((it) => PRODUCTS[it.id].name).join(" + ") || c.label };
 }
 
 function cleanSave(s) {
@@ -480,6 +504,7 @@ async function customerSays(text) {
   add({ from: "cust", text });
   if (S.status === "closed") S.status = "bot";
   if (S.status !== "bot") return;
+  noteExclusions(text);
   if (AGENT_WORDS.test(text)) { add({ from: "bot", text: "Of course! Let me grab a teammate for you." }); return handOff("asked_for_person"); }
   await botTurn(text);
 }
