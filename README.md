@@ -40,6 +40,10 @@ Without credentials the server runs in **demo mode**: scripted replies that use 
 
 Settings (environment variables): `PORT` (default 3000), `AGENT_NAME` (default Sam), `CLAUDE_MODEL` (default `claude-opus-5-5`), `CLAUDE_EFFORT` (default `low` for fast chat replies), `DEMO_MODE=1`.
 
+## Free live-AI version (Claude artifact)
+
+`artifact/` holds a single-page version of the demo (customer phone and rep console side by side) that runs as a Claude artifact and asks Claude through the artifact runtime, so it uses the viewer's own Claude plan instead of a paid API key. It shares the pricing engine: `node artifact/build.mjs` inlines `src/catalog.js` into `artifact/index.html`. It uses the fastest model tier for snappy replies.
+
 ## Add it to a website or app
 
 Website: one line before `</body>`:

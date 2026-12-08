@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumora AI Sales Agent</title>
+<meta name="claude:search" content="A live demo of an AI sales agent for a home internet, mobile and TV provider. A shopper chats on a phone with tappable buttons and plan cards showing year 1 versus year 2 pricing, and typing agent hands the chat to a sales rep console with a summary. Like a website chat widget with a human handoff desk.">
+<style>
+/* VOICE: a polished product demo, calm and commercial.
+   IDEA: a phone on a desk next to the rep's console, one conversation flowing between them.
+   PICTURE: the phone chat itself, with plan cards and quick replies.
+   COLOUR and TYPE: Lumora violet on a pale lavender desk, Figtree throughout.
+   LAYOUT: phone left, console right; stacked below 900px. */
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap");
+:root{color-scheme:light dark;--bg:light-dark(#ece9f7,#14111f);--panel:light-dark(#fff,#1e1a2e);--soft:light-dark(#f7f6fc,#191527);--ink:light-dark(#14112b,#ece9f7);--muted:light-dark(#6b6785,#a49fbd);--line:light-dark(#e7e4f2,#2f2945);--brand:#5b3df5;--brandsoft:light-dark(#efebff,#2a2350);--good:light-dark(#0e9f6e,#3ad29a);--goodsoft:light-dark(#e6f7f0,#123326);--warnsoft:light-dark(#fff4e0,#33270f);--warn:light-dark(#7a4b00,#f2c46b);--hot:#e02424}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px max(3vw,16px);background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.01em}.top h1 span{color:var(--brand)}
+.top .hint{color:var(--muted);font-size:13px;flex:1}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff;min-height:40px}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.q button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.banner{margin:12px max(3vw,16px) 0;padding:10px 14px;border-radius:12px;background:var(--warnsoft);color:var(--warn);font-size:14px}
+.wrap{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;padding:20px max(3vw,16px);max-width:1400px;margin:0 auto}
+.label{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 8px 4px}
+.phone{background:#111;border-radius:46px;padding:11px;height:min(780px,calc(100vh - 130px));min-height:560px;box-shadow:0 24px 60px rgba(20,17,43,.3)}
+.screen{background:var(--panel);border-radius:36px;height:100%;overflow:hidden;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:11px;padding:30px 16px 12px;background:linear-gradient(135deg,#5b3df5,#8a5cff);color:#fff}
+.av{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:800;flex:none}
+.chead b{display:block;font-size:15px}.chead small{opacity:.85;font-size:12.5px}
+.log{flex:1;overflow-y:auto;padding:14px 12px 6px;background:var(--soft)}
+.row{display:flex;margin:6px 0;animation:pop .2s ease-out}.row.me{justify-content:flex-end}
+@keyframes pop{from{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.row{animation:none}}
+.bub{max-width:84%;padding:9px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.me .bub{background:var(--brand);color:#fff;border:0;border-radius:16px 16px 5px 16px}
+.rep .bub{background:var(--goodsoft);border-color:transparent}
+.who{font-size:11.5px;color:var(--muted);margin:10px 4px 0}
+.sys{text-align:center;font-size:12.5px;color:var(--muted);margin:10px 14px}
+.cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 6px}
+.card{flex:0 0 236px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px;position:relative}
+.card.rec{border:2px solid var(--brand)}
+.badge{position:absolute;top:-10px;left:12px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px}
+.card h4{margin:2px 0 0;font-size:15px}.card .tag{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.price{font-size:27px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.price small{font-size:13px;color:var(--muted);font-weight:500}
+.was{font-size:12.5px;color:var(--muted);text-decoration:line-through;margin-left:5px}
+.inc{list-style:none;margin:6px 0;padding:0;font-size:12.5px}.inc li::before{content:"✓ ";color:var(--good);font-weight:700}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;color:var(--good);background:var(--goodsoft);padding:2px 8px;border-radius:99px;margin:2px 4px 2px 0}
+.yrs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.yrs div{background:var(--brandsoft);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--muted)}.yrs b{display:block;font-size:15px;color:var(--ink);white-space:nowrap}
+.offer{font-size:12px;background:var(--warnsoft);color:var(--warn);border-radius:8px;padding:4px 8px;margin-top:4px}
+.card .btn{width:100%;margin-top:8px;min-height:38px}.card:not(.rec) .btn{background:var(--panel);color:var(--brand);border:1.5px solid var(--brand)}
+.q{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;padding:6px 0}
+.q button{border:1.5px solid var(--brand);background:var(--panel);color:var(--brand);border-radius:99px;padding:7px 12px;font-weight:600;cursor:pointer;min-height:36px}
+.q button:hover{background:var(--brand);color:#fff}
+.typing{display:inline-flex;gap:4px;padding:12px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes b{40%{transform:translateY(-3px);opacity:1}0%,80%,100%{opacity:.35}}
+form.send{display:flex;gap:8px;padding:10px 12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+form.send input{flex:1;border:1.5px solid var(--line);background:var(--panel);border-radius:99px;padding:10px 14px;font-size:16px;outline:none}
+form.send .btn{border-radius:99px;width:44px;padding:0}
+.console{background:var(--panel);border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);height:min(780px,calc(100vh - 130px));min-height:560px;overflow:hidden}
+.col{display:flex;flex-direction:column;min-height:0}.col+.col{border-left:1px solid var(--line);overflow-y:auto}
+.rhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rhead h2{font-size:15px;margin:0;flex:1}
+.pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--brandsoft);color:var(--brand)}
+.pill.waiting{background:#fde8e8;color:var(--hot)}.pill.agent{background:var(--goodsoft);color:var(--good)}
+.rlog{flex:1;overflow-y:auto;padding:14px 16px;background:var(--soft)}
+.rlog .row{justify-content:flex-end}.rlog .row.cust{justify-content:flex-start}
+.rlog .row.bot .bub{background:var(--brandsoft);border-color:transparent}
+.rlog .row.rep .bub{background:var(--brand);color:#fff}
+.mini{font-size:12px;color:var(--muted);text-align:right;margin:2px 0 6px}
+.join{padding:12px 16px;background:var(--warnsoft);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.join p{margin:0;flex:1;color:var(--warn);font-size:13.5px}
+.compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.compose textarea{flex:1;resize:none;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 11px;font-size:16px;min-height:44px;outline:none}
+.sect{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sect h3{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:700}
+.one{font-weight:700;font-size:15px;margin-bottom:8px}
+dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 10px;margin:0;font-size:13px}dt{color:var(--muted)}dd{margin:0}dd ul{margin:0;padding-left:16px}
+.next{background:var(--goodsoft);color:var(--good);border-radius:10px;padding:9px 11px;margin-top:10px;font-size:13px}
+.empty{color:var(--muted);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.ask{display:flex;gap:6px}.ask input{flex:1;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;font-size:16px;outline:none}
+.qa{margin-top:10px;font-size:13px}.qa .a{background:var(--brandsoft);border-radius:10px;padding:8px 10px;margin:4px 0 10px;white-space:pre-wrap}
+.temp.hot{color:var(--hot)}.temp.warm{color:#c27803}.temp.cold{color:#3f83f8}
+@media(max-width:1100px){.console{grid-template-columns:1fr;height:auto}.col+.col{border-left:0;border-top:1px solid var(--line)}.rlog{max-height:420px}}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.phone{max-width:400px;width:100%;margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Lumora<span>Connect</span> · AI sales agent</h1>
+  <div class="hint">Chat as a shopper on the phone. Type “agent” to hand off, then join as the rep on the right. Lumora is a fictional brand; prices are made up.</div>
+  <button class="btn ghost" id="reset">New chat</button>
+</div>
+<div class="banner" id="banner" hidden></div>
+<div class="wrap">
+  <div>
+    <p class="label">Customer · mobile app</p>
+    <div class="phone"><div class="screen">
+      <div class="chead"><div class="av" id="av">M</div><div><b id="hname">Max · Lumora Connect</b><small id="hsub">AI sales assistant</small></div></div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="send" id="sendf" autocomplete="off"><input id="msg" placeholder="Message… (say “agent” for a person)" aria-label="Message"><button class="btn" aria-label="Send">➤</button></form>
+    </div></div>
+  </div>
+  <div>
+    <p class="label">Sales rep · console</p>
+    <div class="console">
+      <div class="col">
+        <div class="rhead"><h2 id="rname">Visitor</h2><span class="pill" id="rstatus">Max is handling</span><button class="btn ghost" id="takeover">Take over</button></div>
+        <div class="rlog" id="rlog"></div>
+        <div id="rfoot"></div>
+      </div>
+      <div class="col">
+        <div class="sect"><h3>Handoff summary</h3><div id="summary" class="empty">No handoff yet. When the shopper types “agent” or is ready to buy, Max writes a summary here so they never repeat themselves.</div></div>
+        <div class="sect"><h3>What Max saved</h3><dl id="profile"><dd class="empty">Nothing yet</dd></dl></div>
+        <div class="sect"><h3>Ask Max about this customer</h3>
+          <div class="chips"><button>Give me the 3-line version</button><button>Why haven't they bought?</button><button>Which offer should I try next?</button><button>Draft my next reply</button></div>
+          <form class="ask" id="askf"><input id="askq" placeholder="Ask anything about this chat"><button class="btn">Ask</button></form>
+          <div class="qa" id="qa"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+// Lumora Connect product catalog, offer rules and pricing math.
+// Lumora Connect is a fictional brand made up for this demo. All prices are
+// invented, in US dollars per month before taxes.
+//
+// The bot never does arithmetic in its head: every price it quotes comes from
+// priceOption() below, so year 1 vs year 2 numbers are always exact.
+
+const PRODUCTS = {
+  internet_essentials: { name: "Internet Essentials", category: "internet", price: 50, detail: "300 Mbps, best for 1 to 2 people" },
+  internet_plus: { name: "Internet Plus", category: "internet", price: 70, detail: "600 Mbps, families, gaming, work from home" },
+  internet_gig: { name: "Internet Gig", category: "internet", price: 90, detail: "1 Gbps, heavy users and creators" },
+  wifi_addon: { name: "Whole-home WiFi", category: "addon", price: 10, detail: "Mesh pods for large homes" },
+  mobile_unlimited: { name: "Mobile Unlimited", category: "mobile", price: 30, multiLinePrice: 25, detail: "Unlimited data, 30 GB hotspot" },
+  mobile_unlimited_plus: { name: "Mobile Unlimited Plus", category: "mobile", price: 40, multiLinePrice: 35, detail: "Unlimited data, 50 GB hotspot, HD video" },
+  tv_select: { name: "TV Select", category: "tv", price: 60, detail: "125+ channels with locals, news and kids" },
+  tv_silver: { name: "TV Silver", category: "tv", price: 80, detail: "175+ channels, premium movies, more sports" },
+  tv_gold: { name: "TV Gold", category: "tv", price: 100, detail: "200+ channels, all premium networks, cloud DVR" },
+};
+
+const BUNDLES = {
+  connect_duo: { name: "Connect Duo", price: 90, items: [["internet_plus", 1], ["mobile_unlimited", 1]] },
+  family_connect: { name: "Family Connect", price: 110, items: [["internet_plus", 1], ["mobile_unlimited", 2]] },
+  connect_triple: { name: "Connect Triple", price: 145, items: [["internet_plus", 1], ["mobile_unlimited", 1], ["tv_select", 1]] },
+  ultimate_home: { name: "Ultimate Home", price: 220, items: [["internet_gig", 1], ["mobile_unlimited_plus", 2], ["tv_silver", 1]] },
+};
+
+const PRO_INSTALL_FEE = 49;
+
+const OFFERS = {
+  welcome_10: { name: "Welcome discount", desc: "$10 off per month for 12 months", when: "Customer hesitates on price after a recommendation" },
+  free_pro_install: { name: "Free pro install", desc: "Waives the $49 professional install fee", when: "Customer worries about setup" },
+  free_wifi_6mo: { name: "Free whole-home WiFi", desc: "Whole-home WiFi free for 6 months", when: "Large home or WiFi dead zones" },
+  switcher_100: { name: "Switcher credit", desc: "$100 one-time bill credit", when: "Customer is with another provider" },
+  free_first_month: { name: "First month free", desc: "First month of internet free (once only)", when: "Customer is about to leave without buying" },
+};
+
+const MAX_OFFERS_PER_CHAT = 2;
+const MAX_RECURRING_DISCOUNT = 20; // dollars per month
+
+const money = (n) => Math.round(n * 100) / 100;
+
+// Turn an option ({ bundle?, items?: [{id, qty}], offers?, install? }) into
+// line items and exact year 1 / year 2 totals.
+function priceOption(option, currentMonthlyBill) {
+  const errors = [];
+  const counts = {};
+  const add = (id, qty) => {
+    if (!PRODUCTS[id]) { errors.push(`Unknown product: ${id}`); return; }
+    counts[id] = (counts[id] || 0) + qty;
+  };
+
+  let bundle = null;
+  if (option.bundle) {
+    bundle = BUNDLES[option.bundle];
+    if (!bundle) errors.push(`Unknown bundle: ${option.bundle}`);
+  }
+  for (const it of option.items || []) add(it.id, Math.max(1, Math.floor(it.qty || 1)));
+
+  // Price everything separately (the "list" price) to show the bundle saving.
+  const separateCounts = { ...counts };
+  if (bundle) for (const [id, q] of bundle.items) separateCounts[id] = (separateCounts[id] || 0) + q;
+  const separateMonthly = listPrice(separateCounts);
+
+  // Actual monthly price: bundle price + extras on top.
+  const monthlyBase = bundle ? bundle.price + extrasPrice(bundle, counts) : listPrice(counts);
+  const hasInternet = Object.keys(separateCounts).some((id) => PRODUCTS[id].category === "internet");
+  const hasMobile = Object.keys(separateCounts).some((id) => PRODUCTS[id].category === "mobile");
+  if (hasMobile && !hasInternet) errors.push("Mobile requires Lumora home internet");
+
+  const internetPrice = Math.max(0, ...Object.keys(separateCounts)
+    .filter((id) => PRODUCTS[id].category === "internet").map((id) => PRODUCTS[id].price));
+
+  const install = option.install === "pro" ? "pro" : "self";
+  let oneTimeFees = install === "pro" ? PRO_INSTALL_FEE : 0;
+  let oneTimeCredits = 0;
+  let year1Discount = 0;
+  let recurringMonthly = 0;
+  const offerLines = [];
+
+  for (const offerId of option.offers || []) {
+    switch (offerId) {
+      case "welcome_10":
+        year1Discount += 10 * 12; recurringMonthly += 10;
+        offerLines.push("Welcome discount: -$10/mo for months 1 to 12"); break;
+      case "free_pro_install":
+        if (install === "pro") { oneTimeCredits += PRO_INSTALL_FEE; offerLines.push("Pro install fee waived: -$49"); }
+        else offerLines.push("Free pro install (not used: self-install chosen)");
+        break;
+      case "free_wifi_6mo":
+        if (separateCounts.wifi_addon) { year1Discount += 10 * 6; offerLines.push("Whole-home WiFi free for 6 months: -$60"); recurringMonthly += 10; }
+        else errors.push("free_wifi_6mo needs wifi_addon in the option");
+        break;
+      case "switcher_100":
+        oneTimeCredits += 100; offerLines.push("Switcher credit: -$100 one time"); break;
+      case "free_first_month":
+        if (internetPrice) { oneTimeCredits += internetPrice; offerLines.push(`First month of internet free: -$${internetPrice}`); }
+        break;
+      default: errors.push(`Unknown offer: ${offerId}`);
+    }
+  }
+  if (recurringMonthly > MAX_RECURRING_DISCOUNT) errors.push(`Recurring discounts exceed $${MAX_RECURRING_DISCOUNT}/mo`);
+
+  const year1Total = money(monthlyBase * 12 - year1Discount + oneTimeFees - oneTimeCredits);
+  const year2Total = money(monthlyBase * 12);
+  const result = {
+    label: option.label || (bundle ? bundle.name : "Custom plan"),
+    lines: describeLines(bundle, counts),
+    monthly_price: money(monthlyBase),
+    monthly_if_bought_separately: money(separateMonthly),
+    bundle_saving_per_month: money(separateMonthly - monthlyBase),
+    install,
+    offers_applied: offerLines,
+    year1_effective_monthly: money(year1Total / 12),
+    year1_total: year1Total,
+    year2_monthly: money(monthlyBase),
+    year2_total: year2Total,
+    two_year_total: money(year1Total + year2Total),
+  };
+  if (typeof currentMonthlyBill === "number" && currentMonthlyBill > 0) {
+    result.vs_current_bill = {
+      current_monthly: currentMonthlyBill,
+      year1_saving: money(currentMonthlyBill * 12 - year1Total),
+      year2_saving: money(currentMonthlyBill * 12 - year2Total),
+    };
+  }
+  if (errors.length) result.errors = errors;
+  return result;
+}
+
+function listPrice(counts) {
+  const mobileLines = Object.entries(counts)
+    .filter(([id]) => PRODUCTS[id]?.category === "mobile").reduce((s, [, q]) => s + q, 0);
+  let total = 0;
+  for (const [id, q] of Object.entries(counts)) {
+    const p = PRODUCTS[id];
+    if (!p) continue;
+    const unit = p.category === "mobile" && mobileLines >= 2 ? p.multiLinePrice : p.price;
+    total += unit * q;
+  }
+  return total;
+}
+
+// Extra items added on top of a bundle. Extra mobile lines get the multi-line rate.
+function extrasPrice(bundle, counts) {
+  let total = 0;
+  for (const [id, q] of Object.entries(counts)) {
+    const p = PRODUCTS[id];
+    total += (p.category === "mobile" ? p.multiLinePrice : p.price) * q;
+  }
+  return total;
+}
+
+function describeLines(bundle, counts) {
+  const lines = [];
+  if (bundle) {
+    lines.push(`${bundle.name}: ` + bundle.items.map(([id, q]) => (q > 1 ? `${q} x ` : "") + PRODUCTS[id].name).join(" + "));
+  }
+  for (const [id, q] of Object.entries(counts)) lines.push((q > 1 ? `${q} x ` : "") + PRODUCTS[id].name + (bundle ? " (add-on)" : ""));
+  return lines;
+}
+
+// Plain-text catalog for the system prompt.
+function catalogText() {
+  const p = Object.entries(PRODUCTS).map(([id, x]) =>
+    `- ${id}: ${x.name}, $${x.price}/mo${x.multiLinePrice ? ` ($${x.multiLinePrice}/line with 2+ lines)` : ""} - ${x.detail}`).join("\n");
+  const b = Object.entries(BUNDLES).map(([id, x]) =>
+    `- ${id}: ${x.name}, $${x.price}/mo = ` + x.items.map(([i, q]) => (q > 1 ? `${q} x ` : "") + PRODUCTS[i].name).join(" + ")).join("\n");
+  const o = Object.entries(OFFERS).map(([id, x]) => `- ${id}: ${x.desc}. Use when: ${x.when}`).join("\n");
+  return `PRODUCTS (ids for tools)\n${p}\n\nBUNDLES\n${b}\n\nOFFERS (at most ${MAX_OFFERS_PER_CHAT} per conversation, recurring discounts at most $${MAX_RECURRING_DISCOUNT}/mo)\n${o}\n\nOTHER FACTS: no annual contract, free modem, unlimited home data, free self-install kit or $${PRO_INSTALL_FEE} pro install, 30-day money-back guarantee, customers keep their phone number. Mobile requires Lumora home internet.`;
+}
+
+
+// Offer rules (same as src/bot.js applyOffer)
+function applyOffer(conv, offerId, reason) {
+  if (!OFFERS[offerId]) return { ok: false };
+  if (conv.offers.some((o) => o.id === offerId)) return { ok: true };
+  if (conv.offers.length >= MAX_OFFERS_PER_CHAT) return { ok: false };
+  const recurring = ["welcome_10", "free_wifi_6mo"];
+  if (recurring.includes(offerId) && conv.offers.filter((o) => recurring.includes(o.id)).length * 10 + 10 > MAX_RECURRING_DISCOUNT) return { ok: false };
+  conv.offers.push({ id: offerId, name: OFFERS[offerId].name, desc: OFFERS[offerId].desc, reason });
+  return { ok: true };
+}
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const fmt = (n) => "$" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const WELCOME = { text: "Hi there! I'm Max from Lumora Connect. I can find you the best deal on internet, mobile and TV, and do all the math for you. What brings you in today?", buttons: ["Get new service", "Lower my bill", "See bundle deals", "Just browsing prices"] };
+const AGENT_WORDS = /^\s*(agent|human|representative|rep|real person|operator)\s*[.!]*\s*$|\b(talk|speak|chat)\s+(to|with)\s+(a|an|the)?\s*(agent|human|person|representative|someone)\b/i;
+const REP = "Sam";
+let sample = null, S;
+
+function fresh() {
+  S = { status: "bot", transcript: [], turns: [], profile: {}, offers: [], lastQuote: null, summary: null, qa: [], busy: false };
+  add({ from: "bot", ...WELCOME });
+  renderAll();
+}
+
+const RULES = `You are Max, the online sales agent for Lumora Connect (home internet, mobile, TV), chatting with a shopper in the Lumora mobile app.
+GOAL: get them on the plan that truly fits and signed up today. Bundles usually fit best; lead with them when they need 2+ services.
+TONE: a friendly, sharp human sales rep. Casual, warm, contractions, 1 to 3 short sentences, one question at a time, everyday words (no jargon). If sincerely asked whether you're a bot, say honestly you're Lumora's AI assistant and a person is one message away (type "agent").
+ON TOPIC ONLY: Lumora internet, mobile, TV, bundles, prices, offers, install, switching, sign-up. For anything else, say in one sentence it's outside what you can help with and steer back with buttons; never answer it.
+FLOW: greet, qualify with at most 3-4 quick questions (people at home, streaming/gaming/work from home, mobile or TV interest, current provider and bill), then recommend PROACTIVELY with plan cards (best pick recommended:true plus usually one alternative or upsell) and two reasons tied to what they said. Upsell naturally (a mobile line, whole-home WiFi for big homes, TV for sports/movie fans). Handle objections, then use an offer if it helps close. Ask for the sale directly. When they say yes, get name and phone or email, then set handoff "ready_to_buy".
+MATH: never calculate. Quote numbers only from the PRICE SHEET; plan cards show exact year 1 vs year 2 totals automatically. Explain year 1 vs year 2 differences when an offer only lasts part of year 1.
+OFFERS: hold back; use to close. To use one, list it in apply_offers (max 2 per chat, never invent offers). Only mention an offer you list or that is already applied.
+BUTTONS: almost always give 2-4 short replies (max 5 words) in the shopper's voice predicting their next step.
+HANDOFF: set handoff when ready to buy, they ask for a person, they're upset, or it's a bill/outage/account issue.
+
+${catalogText()}
+
+Reply with ONLY one JSON object:
+{"text": string, "buttons": string[], "cards": [{"label": string, "tagline": string, "bundle": bundle id or null, "items": [{"id": product id, "qty": number}], "offers": offer id[], "install": "self"|"pro", "recommended": boolean}], "apply_offers": offer id[], "save": {"name"?, "phone"?, "email"?, "zip"?, "household_size"?, "usage"?, "current_provider"?, "current_monthly_bill"?: number, "interests"?: string[], "notes"?}, "handoff": null|"ready_to_buy"|"asked_for_person"|"upset"|"account_issue"}
+cards may be [] when not recommending. Example: {"text":"Nice! How many people are at home?","buttons":["Just me","2 of us","4 or more"],"cards":[],"apply_offers":[],"save":{},"handoff":null}`;
+
+function priceSheet() {
+  const bill = S.profile.current_monthly_bill;
+  const opts = [...Object.keys(BUNDLES).map((b) => ({ bundle: b })), ...["internet_essentials", "internet_plus", "internet_gig"].map((id) => ({ items: [{ id }] }))];
+  return opts.map((o) => {
+    const q = priceOption(o, bill), w = priceOption({ ...o, offers: ["welcome_10"] }, bill), s = priceOption({ ...o, offers: ["switcher_100"] }, bill);
+    return `${q.label}: $${q.monthly_price}/mo (separately $${q.monthly_if_bought_separately}); year1 $${q.year1_total}, year2 $${q.year2_total}; with welcome_10 year1 $${w.year1_total}; with switcher_100 year1 $${s.year1_total}` + (q.vs_current_bill ? `; vs current bill saves $${q.vs_current_bill.year1_saving} in year 1, $${q.vs_current_bill.year2_saving} in year 2` : "");
+  }).join("\n");
+}
+
+async function botTurn(text) {
+  S.turns.push({ role: "user", content: `STATE\nSaved details: ${JSON.stringify(S.profile)}\nOffers applied: ${JSON.stringify(S.offers.map((o) => o.id))}\nPRICE SHEET\n${priceSheet()}\n\nSHOPPER SAYS: ${text}` });
+  S.busy = true; typing(true);
+  try {
+    if (!sample) throw { code: "unavailable" };
+    const r = await sample.json([{ role: "user", content: RULES }, { role: "assistant", content: JSON.stringify({ text: WELCOME.text, buttons: WELCOME.buttons }) }, ...S.turns.slice(-16)], { modelTier: "quick", cache: false });
+    Object.assign(S.profile, cleanSave(r.save));
+    for (const id of r.apply_offers || []) applyOffer(S, String(id), "Max chose it");
+    const applied = new Set(S.offers.map((o) => o.id));
+    const cards = [];
+    for (const c of (r.cards || []).slice(0, 3)) {
+      const q = priceOption({ ...c, offers: (c.offers || []).filter((o) => applied.has(o)) }, S.profile.current_monthly_bill);
+      if (q.errors) continue;
+      cards.push({ ...q, label: String(c.label || q.label), tagline: String(c.tagline || ""), recommended: !!c.recommended });
+      S.lastQuote = { ...q, label: String(c.label || q.label) };
+    }
+    const reply = { from: "bot", text: String(r.text || "Got it!"), buttons: (r.buttons || []).map(String).slice(0, 4), cards };
+    S.turns.push({ role: "assistant", content: JSON.stringify({ text: reply.text, buttons: reply.buttons, cards: cards.map((c) => c.label) }) });
+    typing(false); add(reply);
+    if (r.handoff) await handOff(String(r.handoff));
+  } catch (e) {
+    typing(false);
+    S.turns.pop();
+    add({ from: "bot", text: errorCopy(e), buttons: ["Talk to a person"] });
+  } finally { S.busy = false; }
+}
+
+function cleanSave(s) {
+  const out = {};
+  for (const [k, v] of Object.entries(s || {})) if (v !== null && v !== "" && v !== undefined && ["name", "phone", "email", "zip", "household_size", "usage", "current_provider", "current_monthly_bill", "interests", "notes"].includes(k)) out[k] = k === "current_monthly_bill" || k === "household_size" ? Number(v) || undefined : v;
+  return out;
+}
+
+function errorCopy(e) {
+  const c = e?.code;
+  if (c === "unavailable" || c === "not_granted" || c === "sampling_disabled") { showBanner("Live AI needs your permission: open this page on claude.ai while signed in and click Allow when asked. It uses your own Claude plan, with no API bill."); return "I can't reach my brain right now. Allow Claude for this page, or type “agent” for a person."; }
+  if (c === "rate_limited") return "I'm getting a lot of messages at once. Give me a moment and try again.";
+  return "Sorry, I hit a snag on my end. Try again, or type “agent” for a person.";
+}
+
+function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = false; }
+
+async function handOff(reason) {
+  if (S.status !== "bot") return;
+  S.status = "waiting";
+  add({ from: "system", text: "Connecting you with a Lumora teammate now. They'll see everything we've talked about, so you won't need to repeat yourself." });
+  renderAll();
+  $("#summary").textContent = "Max is writing the summary…";
+  try {
+    S.summary = await sample.json(`You write handoff summaries for Lumora Connect sales reps taking over a chat from Max, the AI sales agent. Only state what the data shows; use "not given" or "unknown" for missing facts. The rep must act in 30 seconds without the customer repeating anything.\n\n${digest()}\n\nHandoff reason: ${reason}\n\nReply with only JSON: {"one_line": string, "customer_name": string, "contact": string, "current_setup": string, "needs": string[], "recommended_plan": string (with monthly price and year 1 / year 2 totals), "objections": string[], "offers_made": string[], "buying_temperature": "hot"|"warm"|"cold", "temperature_reason": string, "open_questions": string[], "suggested_next_step": string}`, { modelTier: "quick", cache: false });
+  } catch { S.summary = { one_line: "Summary unavailable; read the transcript.", needs: [], objections: [], offers_made: [], open_questions: [] }; }
+  renderSide();
+}
+
+function digest() {
+  const lines = S.transcript.map((m) => `${{ cust: "Customer", bot: "Max (AI)", rep: "Rep", system: "System" }[m.from]}: ${m.text || ""}` + (m.cards || []).map((c) => ` [card ${c.label} $${c.monthly_price}/mo, year1 $${c.year1_total}, year2 $${c.year2_total}${c.offers_applied.length ? ", offers: " + c.offers_applied.join("; ") : ""}]`).join(""));
+  return `TRANSCRIPT\n${lines.join("\n")}\n\nSAVED DETAILS ${JSON.stringify(S.profile)}\nOFFERS APPLIED ${JSON.stringify(S.offers.map((o) => o.name + ": " + o.desc))}\nLAST QUOTE ${S.lastQuote ? JSON.stringify(S.lastQuote) : "none"}`;
+}
+
+function add(m) { S.transcript.push(m); renderPhone(); renderRep(); renderSide(); }
+
+function typing(on) { const t = $("#typing"); if (t) t.remove(); if (on) { $("#log").insertAdjacentHTML("beforeend", '<div class="row" id="typing"><div class="bub typing"><i></i><i></i><i></i></div></div>'); $("#log").scrollTop = 1e9; } }
+
+function cardHtml(c) {
+  const was = c.monthly_if_bought_separately > c.monthly_price ? `<span class="was">${fmt(c.monthly_if_bought_separately)}</span>` : "";
+  return `<div class="card ${c.recommended ? "rec" : ""}">${c.recommended ? '<div class="badge">Max’s pick for you</div>' : ""}
+    <h4>${esc(c.label)}</h4><div class="tag">${esc(c.tagline)}</div>
+    <div class="price">${fmt(c.monthly_price)}<small>/mo</small>${was}</div>
+    <ul class="inc">${c.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+    ${c.bundle_saving_per_month > 0 ? `<span class="chip">Bundle saves ${fmt(c.bundle_saving_per_month)}/mo</span>` : ""}${c.vs_current_bill?.year1_saving > 0 ? `<span class="chip">Saves ${fmt(c.vs_current_bill.year1_saving)} in year 1 vs today</span>` : ""}
+    <div class="yrs"><div>Year 1 total<b>${fmt(c.year1_total)}</b>${fmt(c.year1_effective_monthly)}/mo avg</div><div>Year 2 total<b>${fmt(c.year2_total)}</b>${fmt(c.year2_monthly)}/mo</div></div>
+    ${c.offers_applied.map((o) => `<div class="offer">🎁 ${esc(o)}</div>`).join("")}
+    <button class="btn" data-pick="${esc(c.label)}">Choose ${esc(c.label)}</button></div>`;
+}
+
+function renderPhone() {
+  let html = "", prev = null;
+  S.transcript.forEach((m, i) => {
+    if (m.from === "system") { html += `<div class="sys">${esc(m.text)}</div>`; prev = null; return; }
+    if (m.from !== "cust" && m.from !== prev) html += `<div class="who">${m.from === "rep" ? REP + " · Lumora sales team" : "Max"}</div>`;
+    if (m.text) html += `<div class="row ${m.from === "cust" ? "me" : m.from}"><div class="bub">${md(m.text)}</div></div>`;
+    if (m.cards?.length) html += `<div class="cards">${m.cards.map(cardHtml).join("")}</div>`;
+    if (i === S.transcript.length - 1 && m.buttons?.length && S.status === "bot") html += `<div class="q">${m.buttons.map((b) => `<button data-say="${esc(b)}">${esc(b)}</button>`).join("")}</div>`;
+    prev = m.from;
+  });
+  $("#log").innerHTML = html; $("#log").scrollTop = 1e9;
+  const live = S.status === "agent";
+  $("#av").textContent = live ? REP[0] : "M";
+  $("#hname").textContent = live ? `${REP} · Lumora sales team` : "Max · Lumora Connect";
+  $("#hsub").textContent = live ? "Live with you now" : S.status === "waiting" ? "Connecting you to a teammate…" : "AI sales assistant";
+}
+
+function renderRep() {
+  $("#rname").textContent = S.profile.name || "Visitor";
+  const st = $("#rstatus"); st.className = "pill " + S.status;
+  st.textContent = { bot: "Max is handling", waiting: "Waiting for you", agent: "You're live", closed: "Closed" }[S.status];
+  $("#takeover").hidden = S.status !== "bot";
+  $("#rlog").innerHTML = S.transcript.map((m) => m.from === "system" ? `<div class="sys">${esc(m.text)}</div>` :
+    `<div class="row ${m.from}"><div class="bub">${md(m.text)}</div></div>` +
+    (m.cards?.length ? `<div class="mini">${m.cards.map((c) => `${esc(c.label)} ${fmt(c.monthly_price)}/mo · Y1 ${fmt(c.year1_total)} · Y2 ${fmt(c.year2_total)}`).join(" | ")}</div>` : "") +
+    (m.buttons?.length ? `<div class="mini">Buttons: ${m.buttons.map(esc).join(" · ")}</div>` : "")).join("");
+  $("#rlog").scrollTop = 1e9;
+  const f = $("#rfoot");
+  if (S.status === "waiting") f.innerHTML = `<div class="join"><p><b>Customer is waiting.</b> Read the summary, then join.</p><button class="btn" id="join">Join chat</button></div>`;
+  else if (S.status === "agent") { if (!$("#reply")) f.innerHTML = `<form class="compose" id="repf"><textarea id="reply" rows="1" placeholder="Reply as ${REP}…"></textarea><button class="btn">Send</button></form>`; }
+  else f.innerHTML = "";
+}
+
+const list = (a) => a?.length ? `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "none";
+function renderSide() {
+  const s = S.summary;
+  if (s) $("#summary").innerHTML = `<div class="one">${esc(s.one_line)}</div><dl>
+    <dt>Temperature</dt><dd><b class="temp ${esc(s.buying_temperature)}">${esc(s.buying_temperature)}</b> ${esc(s.temperature_reason)}</dd>
+    <dt>Customer</dt><dd>${esc(s.customer_name)}</dd><dt>Contact</dt><dd>${esc(s.contact)}</dd><dt>Today</dt><dd>${esc(s.current_setup)}</dd>
+    <dt>Needs</dt><dd>${list(s.needs)}</dd><dt>Recommended</dt><dd>${esc(s.recommended_plan)}</dd><dt>Objections</dt><dd>${list(s.objections)}</dd>
+    <dt>Offers made</dt><dd>${list(s.offers_made)}</dd>${s.open_questions?.length ? `<dt>Still open</dt><dd>${list(s.open_questions)}</dd>` : ""}</dl>
+    <div class="next"><b>Next step:</b> ${esc(s.suggested_next_step)}</div>`;
+  else if (S.status === "bot") $("#summary").textContent = "No handoff yet. When the shopper types “agent” or is ready to buy, Max writes a summary here so they never repeat themselves.";
+  const p = Object.entries(S.profile).filter(([, v]) => v !== undefined);
+  $("#profile").innerHTML = p.length ? p.map(([k, v]) => `<dt>${esc(k.replace(/_/g, " "))}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : v)}</dd>`).join("") + (S.offers.length ? `<dt>offers</dt><dd>${S.offers.map((o) => esc(o.name)).join(", ")}</dd>` : "") : '<dd class="empty">Nothing yet</dd>';
+  $("#qa").innerHTML = S.qa.map((x) => `<div><b>${esc(x.q)}</b></div><div class="a">${esc(x.a)}</div>`).join("");
+}
+
+function renderAll() { renderPhone(); renderRep(); renderSide(); }
+
+async function customerSays(text) {
+  text = text.trim(); if (!text || S.busy) return;
+  $("#msg").value = "";
+  add({ from: "cust", text });
+  if (S.status === "closed") S.status = "bot";
+  if (S.status !== "bot") return;
+  if (AGENT_WORDS.test(text)) { add({ from: "bot", text: "Of course! Let me grab a teammate for you." }); return handOff("asked_for_person"); }
+  await botTurn(text);
+}
+
+async function ask(q) {
+  q = q.trim(); if (!q || !sample) return;
+  const item = { q, a: "Thinking…" }; S.qa.push(item); renderSide();
+  try { item.a = (await sample(`You are Max, briefing a Lumora Connect sales rep named ${REP} about a customer. Rep to rep: direct, under 80 words unless asked for a draft, no selling. Use only the data below; say when you don't know. Flag anything the customer asked that is still unanswered.\n\n${catalogText()}\n\n${digest()}\n\nRep's question: ${q}`, { modelTier: "quick", cache: false })).text; }
+  catch (e) { item.a = "Max couldn't answer right now."; }
+  renderSide();
+}
+
+document.addEventListener("click", (e) => {
+  const say = e.target.closest("[data-say]"), pick = e.target.closest("[data-pick]");
+  if (say) customerSays(say.dataset.say);
+  if (pick) customerSays(`I'll take ${pick.dataset.pick}`);
+  if (e.target.id === "join") { S.status = "agent"; add({ from: "system", text: `${REP} from Lumora joined the chat.` }); renderAll(); $("#reply")?.focus(); }
+  if (e.target.closest(".chips button")) ask(e.target.textContent === "Draft my next reply" ? "Draft my next message to the customer, in my voice as the rep. Return only the message text." : e.target.textContent);
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (e.target.id === "sendf") customerSays($("#msg").value);
+  if (e.target.id === "askf") { ask($("#askq").value); $("#askq").value = ""; }
+  if (e.target.id === "repf") { const t = $("#reply").value.trim(); if (t) { $("#reply").value = ""; add({ from: "rep", text: t }); } }
+});
+document.addEventListener("keydown", (e) => { if (e.target.id === "reply" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } });
+$("#takeover").onclick = () => handOff("rep_took_over");
+$("#reset").onclick = fresh;
+
+fresh();
+(async () => {
+  try { sample = await window.claude?.use("sample"); } catch { sample = null; }
+  if (!sample) showBanner("Live AI isn't available in this view. Open this page on claude.ai while signed in; it uses your own Claude plan.");
+})();
+}
+</script>
+</body>
+</html>
